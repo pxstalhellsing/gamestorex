@@ -29,7 +29,6 @@ type JuegoCarrito = Juego & {
 
 
 
-
 function App() {
   const [vista, setvista] = useState("catalogo");
   const [juegos, setJuegos] = useState<Juego[]>([]);
@@ -46,64 +45,49 @@ function App() {
   const [procesandoCompra, setProcesandoCompra] = useState(false);
 
 
-  useEffect(() => {
-    let activo = true;
-  
-    const obtenerJuegos = async () => {
-      try {
-        const respuesta = await fetch("/games.json");
-  
-        if (!respuesta.ok) {
-          throw new Error("No se pudo cargar el catálogo");
-        }
-  
-        const datos: Juego[] = await respuesta.json();
 
-        const stockGuardado: Record<string, number> =
-          JSON.parse(
-            localStorage.getItem("gamestore-stock") || "{}"
-          );
+useEffect(() => {
+  let activo = true;
 
-          const juegosConStock = datos.map((juego) => {
+  const cargarJuegos = async () => {
+    try {
+      const datos = await obtenerVideojuegos();
 
-            const stockActual = stockGuardado[juego.id];
-          
-            return {
-              ...juego,
-              stock:
-                typeof stockActual === "number" &&
-                Number.isFinite(stockActual)
-                  ? Math.max(0, stockActual)
-                  : juego.stock
-            };
-          
-          });
-          
-  
-        if (activo) {
-          setJuegos(juegosConStock);
-        }
-  
-      } catch (error) {
-        console.error(error);
-  
-        if (activo) {
-          setError("No se pudieron cargar los videojuegos.");
-        }
-  
-      } finally {
-        if (activo) {
-          setLoading(false);
-        }
+      const juegosAdaptados: Juego[] = datos.map((juego) => ({
+        id: juego.id,
+        title: juego.titulo,
+        price: Number(juego.precio),
+        genre: juego.categoria_nombre || "Sin categoría",
+        platform: juego.plataforma,
+        image: "https://placehold.co/300x420/1e293b/ffffff?text=GameStoreX",
+        description: juego.descripcion,
+        stock: juego.stock,
+      }));
+
+      if (activo) {
+        setJuegos(juegosAdaptados);
       }
-    };
-  
-    obtenerJuegos();
-  
-    return () => {
-      activo = false;
-    };
-  }, []);
+
+    } catch (error) {
+      console.error("Error al conectar con Django:", error);
+
+      if (activo) {
+        setError("No se pudieron cargar los videojuegos desde el servidor.");
+      }
+
+    } finally {
+      if (activo) {
+        setLoading(false);
+      }
+    }
+  };
+
+  cargarJuegos();
+
+  return () => {
+    activo = false;
+  };
+}, []);
 
 
   const agregarAlCarrito = (juego: Juego) => {
@@ -134,7 +118,7 @@ function App() {
     });
   };
 
-  const quitarDelCarrito = (id: number) => {
+  const quitarDelCarrito = (id: string) => {
     setcarro((actual) =>
       actual
         .map((item) =>
@@ -191,205 +175,226 @@ function App() {
     );
   });
 
-  const finalizarCompra = () => {
-
-    if (carro.length === 0) {
-      return;
-    }
-
-    const juegosActualizados = juegos.map((juego) => {
-
-      const productoComprado = carro.find(
-        (item) => item.id === juego.id
-      );
   
-      if (productoComprado) {
-        return {
-          ...juego,
-          stock: Math.max(
-            0,
-            juego.stock - productoComprado.quantity
-          )
-        };
-      }
-  
-      return juego;
+const finalizarCompra = async () => {
+  if (carro.length === 0) return;
+
+  if (!clienteNombre.trim() || !clienteCorreo.trim()) {
+    window.alert("Ingresa tu nombre y correo electrónico.");
+    return;
+  }
+
+  setProcesandoCompra(true);
+
+  try {
+    const pedido = await crearPedido({
+      cliente_nombre: clienteNombre.trim(),
+      cliente_correo: clienteCorreo.trim(),
+
+      detalles: carro.map((item) => ({
+        videojuego: item.id,
+        cantidad: item.quantity,
+      })),
     });
 
-    setJuegos(juegosActualizados);
+    // Consultar nuevamente el stock actualizado
+    const datosActualizados = await obtenerVideojuegos();
 
-  
-  const stockGuardado = Object.fromEntries(
-    juegosActualizados.map((juego) => [
-      juego.id,
-      juego.stock
-    ])
-  );
+    const juegosAdaptados: Juego[] = datosActualizados.map((juego) => ({
+      id: juego.id,
+      title: juego.titulo,
+      price: Number(juego.precio),
+      genre: juego.categoria_nombre || "Sin categoría",
+      platform: juego.plataforma,
+      image: "https://placehold.co/300x420/1e293b/ffffff?text=GameStoreX",
+      description: juego.descripcion,
+      stock: juego.stock,
+    }));
 
-  localStorage.setItem(
-    "gamestore-stock",
-    JSON.stringify(stockGuardado)
-  );
-    
-
+    setJuegos(juegosAdaptados);
     setcarro([]);
-  
-    window.alert("¡Compra simulada realizada correctamente!");
-  };
 
-  return (
-    <>
-      <Navbar
-        setvista={setvista}
-        cartCount={carro.reduce((total, item) => total + item.quantity, 0)}
-        favCount={favoritos.length}
-      />
-     {vista === "catalogo" && (
+    setClienteNombre("");
+    setClienteCorreo("");
 
-<main className="mx-auto w-full max-w-[1600px] px-4 py-8 lg:px-8">
+    window.alert(
+      `¡Compra registrada correctamente!\nPedido: ${pedido.id}\nTotal: $${Number(pedido.total).toLocaleString("es-CL")}`
+    );
 
-  {detalle ? (
+  } catch (error) {
+    console.error("Error al registrar pedido:", error);
 
-    <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-800 p-6 text-white shadow-xl">
+    window.alert(
+      error instanceof Error
+        ? `No se pudo realizar la compra: ${error.message}`
+        : "Ocurrió un error al procesar la compra."
+    );
 
-      <button
-        onClick={() => setDetalle(null)}
-        className="mb-6 rounded-lg bg-slate-700 px-4 py-2 font-medium text-white transition hover:bg-slate-600"
-      >
-        Volver al catálogo
-      </button>
-      
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-
-   
-
-    <div className="flex items-center justify-center rounded-lg bg-slate-900 p-4">
-      <img
-        src={detalle.image}
-        alt={detalle.title}
-        className="block h-72 w-56 max-w-full object-contain"
-      />
-    </div>
+  } finally {
+    setProcesandoCompra(false);
+  }
+};
 
 
-
-    <div className="flex flex-col">
-
-  
-      <h2 className="mb-4 text-2xl font-bold text-white">
-        {detalle.title}
-      </h2>
-
-      <p className="mb-3 text-sm text-slate-300">
-        <strong>Género:</strong> {detalle.genre}
-      </p>
-
-      <p className="mb-3 text-sm text-slate-300">
-        <strong>Plataforma:</strong> {detalle.platform}
-      </p>
-
-      <p className="mb-3 text-sm text-slate-300">
-        <strong>Stock:</strong> {detalle.stock}
-      </p>
-
-      <p className="mb-3 text-sm text-slate-300">
-        {detalle.description ||
-          "Este videojuego todavía no tiene descripción."}
-      </p>
-
-      <p className="mt-auto text-3xl font-bold text-green-400">
-        ${detalle.price.toLocaleString("es-CL")}
-      </p>
-
-      <button
-        onClick={() => agregarAlCarrito(detalle)}
-        disabled={detalle.stock === 0}
-        className="mt-6 rounded-lg bg-purple-600 px-4 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-gray-600"
-      >
-        {detalle.stock === 0
-          ? "Sin stock"
-          : "Agregar al carrito"}
-      </button>
-
-      </div>
-    </div>
-  </div>
-  ) : (
-
-    <>
-
-      <h1 className="mb-6 text-3xl font-bold">
-        Catálogo de videojuegos
-      </h1>
-
-      <Filtradores
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-        platform={platform}
-        setPlatform={setPlatform}
-        genre={genre}
-        setGenre={setGenre}
-      />
-
-      {loading ? (
-
-        <p>Cargando videojuegos...</p>
-
-      ) : error ? (
-
-        <p className="text-red-600">{error}</p>
-
-      ) : (
-
-        <ListaJuegos
-          juegos={juegosFiltrados}
-          agregarAlCarrito={agregarAlCarrito}
-          alternarFavorito={alternarFavorito}
-          favoritos={favoritos}
-          verDetalle={verDetalle}
-        />
-
+return (
+  <>
+    {/* BARRA DE NAVEGACIÓN */}
+    <Navbar
+      setvista={setvista}
+      cartCount={carro.reduce(
+        (total, item) => total + item.quantity,
+        0
       )}
-
-    </>
-
-  )}
-
-</main>
-
-)}
-
-    {vista === "favoritos" && (
-
-    <main className="mx-auto max-w-7xl p-6">
-
-      <Favoritos
-        favorites={favoritos}
-        toggleFavorite={alternarFavorito}
-      />
-
-    </main>
-
-    )}
-
-  {vista === "carrito" && (
-
-    <main className="mx-auto max-w-7xl p-6">
-
-    <Carrito
-      cart={carro}
-      onFinalizarCompra={finalizarCompra}
-      onQuitar={quitarDelCarrito}
+      favCount={favoritos.length}
     />
 
-    </main>
+    {/* CATÁLOGO */}
+    {vista === "catalogo" && (
+
+      <main className="mx-auto w-full max-w-[1600px] px-4 py-8 lg:px-8">
+
+        {detalle ? (
+
+          /* DETALLE DEL VIDEOJUEGO */
+          <div className="mx-auto max-w-4xl rounded-xl border border-slate-700 bg-slate-800 p-6 text-white shadow-xl">
+
+            <button
+              onClick={() => setDetalle(null)}
+              className="mb-6 rounded-lg bg-slate-700 px-4 py-2 font-medium text-white transition hover:bg-slate-600"
+            >
+              Volver al catálogo
+            </button>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+
+              <div className="flex items-center justify-center rounded-lg bg-slate-900 p-4">
+                <img
+                  src={detalle.image}
+                  alt={detalle.title}
+                  className="block h-72 w-56 max-w-full object-contain"
+                />
+              </div>
+
+              <div className="flex flex-col">
+
+                <h2 className="mb-4 text-2xl font-bold text-white">
+                  {detalle.title}
+                </h2>
+
+                <p className="mb-3 text-sm text-slate-300">
+                  <strong>Género:</strong> {detalle.genre}
+                </p>
+
+                <p className="mb-3 text-sm text-slate-300">
+                  <strong>Plataforma:</strong> {detalle.platform}
+                </p>
+
+                <p className="mb-3 text-sm text-slate-300">
+                  <strong>Stock:</strong> {detalle.stock}
+                </p>
+
+                <p className="mb-3 text-sm text-slate-300">
+                  {detalle.description ||
+                    "Este videojuego todavía no tiene descripción."}
+                </p>
+
+                <p className="mt-auto text-3xl font-bold text-green-400">
+                  ${detalle.price.toLocaleString("es-CL")}
+                </p>
+
+                <button
+                  onClick={() => agregarAlCarrito(detalle)}
+                  disabled={detalle.stock === 0}
+                  className="mt-6 rounded-lg bg-purple-600 px-4 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-gray-600"
+                >
+                  {detalle.stock === 0
+                    ? "Sin stock"
+                    : "Agregar al carrito"}
+                </button>
+
+              </div>
+            </div>
+          </div>
+
+        ) : (
+
+          /* LISTADO DEL CATÁLOGO */
+          <>
+            <h1 className="mb-6 text-3xl font-bold">
+              Catálogo de videojuegos
+            </h1>
+
+            <Filtradores
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              platform={platform}
+              setPlatform={setPlatform}
+              genre={genre}
+              setGenre={setGenre}
+            />
+
+            {loading ? (
+
+              <p>Cargando videojuegos...</p>
+
+            ) : error ? (
+
+              <p className="text-red-600">{error}</p>
+
+            ) : (
+
+              <ListaJuegos
+                juegos={juegosFiltrados}
+                agregarAlCarrito={agregarAlCarrito}
+                alternarFavorito={alternarFavorito}
+                favoritos={favoritos}
+                verDetalle={verDetalle}
+              />
+
+            )}
+          </>
+        )}
+
+      </main>
+    )}
+
+    {/* FAVORITOS */}
+    {vista === "favoritos" && (
+
+      <main className="mx-auto max-w-7xl p-6">
+
+        <Favoritos
+          favorites={favoritos}
+          toggleFavorite={alternarFavorito}
+        />
+
+      </main>
 
     )}
 
+    {/* CARRITO */}
+    {vista === "carrito" && (
 
+      <main className="mx-auto max-w-7xl p-6">
 
-    </>
-  );
+        <Carrito
+          cart={carro}
+          onFinalizarCompra={finalizarCompra}
+          onQuitar={quitarDelCarrito}
+          clienteNombre={clienteNombre}
+          setClienteNombre={setClienteNombre}
+          clienteCorreo={clienteCorreo}
+          setClienteCorreo={setClienteCorreo}
+          procesandoCompra={procesandoCompra}
+        />
+
+      </main>
+
+    )}
+
+  </>
+);
+
 }
 
-export default App
+export default App;
