@@ -1,3 +1,16 @@
+/**
+ * @typedef {Object} FiltradoresProps
+ * @property {string} searchTerm
+ * @property {(value: string) => void} setSearchTerm
+ * @property {string} platform
+ * @property {(value: string) => void} setPlatform
+ * @property {string} genre
+ * @property {(value: string) => void} setGenre
+ * @property {string[]} [platforms]
+ * @property {string[]} [genres]
+ */
+
+/** @param {FiltradoresProps} props */
 const Filtradores = ({
   searchTerm,
   setSearchTerm,
