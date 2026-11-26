@@ -4,6 +4,10 @@ import Filtradores from "./Componentes/Filtradores";
 import Carrito from "./Componentes/Carrito";
 import Favoritos from "./Componentes/Favoritos";
 import ListaJuegos from "./Componentes/ListaJuegos";
+import {
+  obtenerVideojuegos,
+  crearPedido
+} from "./services/api";
 
 
 type Juego = {
