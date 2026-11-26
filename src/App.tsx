@@ -11,7 +11,7 @@ import {
 
 
 type Juego = {
-  id: number;
+  id: string;
   title: string;
   price: number;
   genre: string;
@@ -19,7 +19,7 @@ type Juego = {
   image: string;
   description?: string;
   stock: number;
-  rating: number;
+  rating?: number;
 };
 
 type JuegoCarrito = Juego & {
