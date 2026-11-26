@@ -41,6 +41,9 @@ function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [platform, setPlatform] = useState("");
   const [loading, setLoading] = useState(true);
+  const [clienteNombre, setClienteNombre] = useState("");
+  const [clienteCorreo, setClienteCorreo] = useState("");
+  const [procesandoCompra, setProcesandoCompra] = useState(false);
 
 
   useEffect(() => {
