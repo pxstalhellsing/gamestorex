@@ -1,9 +1,13 @@
-const Carrito = ({ cart, onFinalizarCompra, onQuitar }) => {
-  const total = cart.reduce(
-    (sum, item) => 
-      sum + (item.price * item.quantity),
-     0
-  );
+const Carrito = ({
+  cart,
+  onFinalizarCompra,
+  onQuitar,
+  clienteNombre,
+  setClienteNombre,
+  clienteCorreo,
+  setClienteCorreo,
+  procesandoCompra
+}) => {
 
   return (
     <div className="bg-white p-5 rounded-lg shadow-sm border border-blue-100">
