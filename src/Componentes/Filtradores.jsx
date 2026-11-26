@@ -1,118 +1,69 @@
-const Filtradores = ({ 
-  searchTerm, 
-  setSearchTerm, 
-  platform, 
+const Filtradores = ({
+  searchTerm,
+  setSearchTerm,
+  platform,
   setPlatform,
   genre,
-  setGenre
- }) => {
-  const inputBase =
-    "w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-shadow " +
-    "placeholder-slate-400 outline-none transition " +
-    "focus:border-purple-500 focus:ring-2 focus:ring-purple-500/40";
+  setGenre,
+  platforms = [],
+  genres = []
+}) => {
   return (
-    
-
-    <div className="bg-slate-800 p-4 rounded-lg shadow-sm mb-6 flex flex-col sm:flex-row gap-4 border border-slate-700">
-
+    <div className="mb-6 flex flex-col gap-4 rounded-lg border border-slate-700 bg-slate-800 p-4 shadow-sm">
       <div className="grid w-full grid-cols-1 gap-3 md:grid-cols-4">
-
-        <div className="w-full">  
-          <input 
-            type="text" 
-            placeholder="Buscar por nombre de juego..." 
+        <div className="w-full">
+          <label htmlFor="buscar-juego" className="sr-only">Buscar videojuego</label>
+          <input
+            id="buscar-juego"
+            type="text"
+            placeholder="Buscar por nombre de juego..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="border border-gray-300 p-2 rounded w-full focus:outline-none focus:border-blue-500"
+            onChange={(event) => setSearchTerm(event.target.value)}
+            className="w-full rounded border border-gray-300 p-2 text-gray-900 focus:border-blue-500 focus:outline-none"
           />
-
         </div>
 
-      <div className="w-full">
-
-          <select 
-            value={platform} 
-            onChange={(e) => setPlatform(e.target.value)}
-            className="border border-gray-300 p-2 rounded w-full bg-white focus:outline-none focus:border-blue-500"
+        <div className="w-full">
+          <label htmlFor="filtro-plataforma" className="sr-only">Filtrar por plataforma</label>
+          <select
+            id="filtro-plataforma"
+            value={platform}
+            onChange={(event) => setPlatform(event.target.value)}
+            className="w-full rounded border border-gray-300 bg-white p-2 text-gray-900 focus:border-blue-500 focus:outline-none"
           >
-            <option value="">Todas las consolas</option>
-            <option value="PC">PC</option>
-            <option value="PlayStation 5">PlayStation 5</option>
-            <option value="Nintendo Switch">Nintendo Switch</option>
-            <option value="Xbox Series X">Xbox Series X</option>
+            <option value="">Todas las plataformas</option>
+            {platforms.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
+        </div>
+
+        <div className="w-full">
+          <label htmlFor="filtro-genero" className="sr-only">Filtrar por categoría</label>
+          <select
+            id="filtro-genero"
+            value={genre}
+            onChange={(event) => setGenre(event.target.value)}
+            className="w-full rounded border border-gray-300 bg-white p-2 text-gray-900"
+          >
+            <option value="">Todas las categorías</option>
+            {genres.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </div>
+
+        <div className="w-full">
+          <button
+            type="button"
+            className="rounded bg-gray-700 px-4 py-2 text-white hover:bg-gray-600"
+            onClick={() => {
+              setSearchTerm("");
+              setPlatform("");
+              setGenre("");
+            }}
+          >
+            Limpiar filtros
+          </button>
+        </div>
       </div>
-
-      <div className="w-full">
-        <select
-          value={genre}
-          onChange={(e) => setGenre(e.target.value)}
-          className="w-full rounded border border-gray-300 bg-white p-2"  
-          
-        >
-        <option value="">
-          Todos los generos
-        </option>
-
-        <option value="Terror">
-          Terror
-        </option>
-
-        <option value="Hack and Slash">
-          Hack and Slash
-        </option>
-
-        <option value="RPG / Sci-Fi">
-          RPG
-        </option>
-
-        <option value="Acción / Aventura">
-          Accion / Aventure
-        </option>
-
-        <option value="Plataformas">
-          Plataformas
-        </option>
-
-        <option value="Mundo Abierto">
-          Mundo Abierto
-        </option>
-
-        <option value="Metroidvania">
-          Metroidvania
-        </option>
-
-        <option value="Shooter">
-          Shooter
-        </option>
-
-
-
-        </select>
-
-
-      </div>
-
-      <div className="w-full">
-
-        <button className="rounded bg-gray-700 px-4 py-2 text-white hover:bg-gray-600" onClick={() => {
-
-          setSearchTerm("");
-          setPlatform("");
-          setGenre("");
-
-
-         }}
-        >
-        X
-        </button>
-
-
-      </div>
-
     </div>
-  </div>  
-
   );
 };
 

@@ -30,7 +30,7 @@ const TarjetaJuegos = ({
           </p>
 
           <p className="mb-1 text-sm text-slate-300">
-            <strong>Rating:</strong> {game.rating}
+            <strong>Rating:</strong> {game.rating ?? "No disponible"}
           </p>
 
           <p className="text-sm text-slate-400">

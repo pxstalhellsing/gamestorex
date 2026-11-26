@@ -331,6 +331,8 @@ return (
               setPlatform={setPlatform}
               genre={genre}
               setGenre={setGenre}
+              platforms={[...new Set(juegos.map((juego) => juego.platform).filter(Boolean))].sort()}
+              genres={[...new Set(juegos.map((juego) => juego.genre).filter(Boolean))].sort()}
             />
 
             {loading ? (
@@ -340,6 +342,10 @@ return (
             ) : error ? (
 
               <p className="text-red-600">{error}</p>
+
+            ) : juegosFiltrados.length === 0 ? (
+
+              <p className="rounded-lg border border-slate-700 bg-slate-800 p-6 text-slate-300">No hay videojuegos que coincidan con los filtros seleccionados.</p>
 
             ) : (
 

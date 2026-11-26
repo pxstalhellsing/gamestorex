@@ -1,97 +1,84 @@
-# GameStore — Tienda de Videojuegos
+# GameStoreX — Frontend
 
-Front-End de una tienda de videojuegos desarrollado en **React** para la
-Evaluación 1 de **Desarrollo de Aplicaciones Web** - Universidad Autonoma.
-
-**Integrantes:** Pía Fuentes, Javier Vergara
-
-## Descripción
-
-GameStore permite explorar un catálogo de videojuegos, buscarlo y filtrarlo,
-ver el detalle de cada título, agregarlo al carrito de compras y marcarlo
-como favorito. Los datos del catálogo se obtienen mediante una **petición
-simulada** con `fetch` a un archivo JSON local, replicando el comportamiento
-de una API real (incluyendo sus estados de carga y error).
-
-## Tecnologías
-
-- **React** (Vite)
-- **TypeScript** (`App.tsx`, `main.tsx`, `types.ts`)
-- **Tailwind CSS** para los estilos de los componentes
-- **useState** / **useEffect** para el estado y las peticiones simuladas
+Aplicación web de una tienda de videojuegos desarrollada con React, TypeScript y Vite. El frontend consume la API REST del repositorio [gamestorex-backend](https://github.com/pxstalhellsing/gamestorex-backend), desarrollada con Django REST Framework y MongoDB.
 
 ## Funcionalidades
 
-- Listado dinámico de videojuegos, obtenido vía `fetch` simulado.
-- Búsqueda por nombre.
-- Filtros por plataforma y por género.
-- Vista de detalle de cada juego.
-- Carrito de compras: agregar productos, respetar el stock disponible,
-  calcular el total y simular el pago (`Finalizar compra`).
-- Favoritos: agregar y quitar juegos, con vista propia.
-- Control de stock: el botón "Agregar al carrito" se deshabilita si no
-  quedan unidades, y no permite superar el stock disponible.
+- Consulta del catálogo desde Django mediante `GET /api/videojuegos/`.
+- Búsqueda por título y filtros por plataforma y categoría. Los filtros se generan a partir de los datos recibidos desde el backend.
+- Vista de detalle de cada videojuego.
+- Carrito con control de cantidades según el stock disponible.
+- Registro de pedidos mediante `POST /api/pedidos/`.
+- Validación del nombre y correo del comprador antes de enviar el pedido.
+- Actualización del catálogo después de una compra para reflejar el stock restante.
+- Lista local de videojuegos favoritos.
 
-## Estructura del proyecto
+## Tecnologías
 
-```
+- React 19, TypeScript 6, Vite, Tailwind CSS 4 y Fetch API.
+
+## Estructura principal
+
+```text
 src/
-├── main.tsx                # Punto de entrada
-├── App.tsx                 # Componente raíz: estado global y vistas
-├── App.css                 # Estilos heredados de la plantilla de Vite
-├── index.css                # Import de Tailwind + variables de tema (claro/oscuro)
-├── types.ts                 # Tipos: Juego, JuegoCarrito, Vista
-└── Componentes/
-    ├── Navbar.jsx            # Encabezado y navegación entre vistas
-    ├── Filtradores.jsx       # Buscador + filtros de plataforma y género
-    ├── ListaJuegos.jsx       # Listado dinámico (renderiza TarjetaJuegos)
-    ├── TarjetaJuegos.jsx     # Tarjeta individual de un juego
-    ├── Carrito.jsx           # Vista del carrito de compras
-    └── Favoritos.jsx         # Vista de juegos favoritos
-
-public/
-└── games.json                # Catálogo de videojuegos (ver "Datos" abajo)
+├── App.tsx
+├── main.tsx
+├── index.css
+├── Componentes/
+│   ├── Navbar.jsx
+│   ├── Filtradores.jsx
+│   ├── ListaJuegos.jsx
+│   ├── TarjetaJuegos.jsx
+│   ├── Carrito.jsx
+│   ├── Favoritos.jsx
+│   └── types.ts
+└── services/
+    ├── api.ts
+    └── app.ts (reexporta api.ts por compatibilidad)
 ```
 
-## Datos
+## Configuración y ejecución
 
-El catálogo se carga desde `public/games.json`, con objetos que cumplen el
-tipo `Juego` definido en `types.ts`:
+Requisitos: Node.js compatible con Vite y npm.
 
-```ts
-type Juego = {
-  id: number;
-  title: string;
-  price: number;
-  genre: string;
-  platform: string;
-  image: string;
-  description?: string;
-  stock: number;
-  rating: number;
-};
-```
+1. Clonar el repositorio:
+   ```bash
+   git clone https://github.com/pxstalhellsing/gamestorex.git
+   cd gamestorex
+   ```
 
-> Si el archivo `games.json` todavía no existe en `public/`, la app va a
-> mostrar el mensaje de error definido en `App.tsx` ("No se pudieron cargar
-> los videojuegos.").
+2. Instalar dependencias:
+   ```bash
+   npm install
+   ```
 
-## Cómo ejecutar el proyecto
+3. (Opcional) Crear `.env.local` para cambiar la dirección de la API:
+   ```env
+   VITE_API_URL=http://127.0.0.1:8000/api
+   ```
+   Si no se define, se utiliza esa URL por defecto.
 
-```bash
-npm install
-npm run dev
-```
+4. Iniciar el frontend:
+   ```bash
+   npm run dev
+   ```
+   Vite normalmente estará disponible en `http://localhost:5173`.
 
-Abre la URL que indica la terminal (por defecto `http://localhost:5173`).
+5. Comprobar la compilación:
+   ```bash
+   npm run build
+   ```
 
-Para la versión de producción:
+## Comunicación con el backend
 
-```bash
-npm run build
-npm run preview
-```
+Antes de utilizar la tienda, iniciar Django en `http://127.0.0.1:8000` y permitir el origen local de Vite mediante CORS.
 
-> Como `index.css` usa `@import "tailwindcss";` (sintaxis de Tailwind v4),
-> confirmen que `tailwindcss` y el plugin `@tailwindcss/vite` estén
-> instalados y agregados en `vite.config.ts`.
+- Al abrir la aplicación, React consulta `GET /api/videojuegos/`.
+- Al finalizar una compra, envía `cliente_nombre`, `cliente_correo` y `detalles` con el ID de cada videojuego y su cantidad.
+- El backend valida el pedido, calcula el total y descuenta el stock. Después, el frontend vuelve a consultar el catálogo.
+
+El serializador actual del backend no entrega imagen ni calificación. Por eso, el frontend utiliza una imagen de marcador de posición y muestra "No disponible" para la calificación.
+
+## Catálogo de datos
+
+`public/games.json` permanece en el repositorio como archivo de datos original, pero la aplicación integrada obtiene el catálogo desde Django. El script `seed_data.py` del backend puede importar un archivo `games.json` colocado en la raíz del repositorio backend; no lee automáticamente el archivo del frontend.
