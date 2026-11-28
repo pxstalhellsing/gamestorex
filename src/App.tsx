@@ -56,7 +56,7 @@ async function cargarImagenesLocales(): Promise<Map<string, ImagenCatalogoLocal>
     return new Map(
       catalogo
         .filter((item) => item.title && item.image)
-        .map((item) => [item.title.trim().toLocaleLowerCase(), item])
+        .map((item) => [item.title.trim().toLocaleLowerCase(), item] as const)
     );
   } catch (error) {
     console.warn("No se pudieron cargar las imágenes locales del catálogo:", error);
