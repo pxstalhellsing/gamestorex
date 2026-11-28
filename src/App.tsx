@@ -6,7 +6,8 @@ import Favoritos from "./Componentes/Favoritos";
 import ListaJuegos from "./Componentes/ListaJuegos";
 import {
   obtenerVideojuegos,
-  crearPedido
+  crearPedido,
+  type VideojuegoAPI
 } from "./services/api";
 
 
@@ -26,6 +27,69 @@ type JuegoCarrito = Juego & {
   quantity: number;
 };
 
+type ImagenCatalogoLocal = {
+  title: string;
+  image: string;
+  rating?: number;
+};
+
+const IMAGENES_POR_DEFECTO: Record<string, string> = {
+  "elden ring": "https://vividgold.co.ke/cdn/shop/files/Elden-Ring.jpg?v=1722421620",
+  "the legend of zelda: tears of the kingdom": "https://i5.walmartimages.com/asr/fe745024-4a88-4e92-8c0d-5cdd1a1326b5.4186558cbf30cf7ddaae40302ac5ce46.jpeg"
+};
+
+const IMAGEN_PLACEHOLDER =
+  "https://placehold.co/300x420/1e293b/ffffff?text=GameStoreX";
+
+async function cargarImagenesLocales(): Promise<Map<string, ImagenCatalogoLocal>> {
+  try {
+    const respuesta = await fetch("/games.json", {
+      headers: { Accept: "application/json" }
+    });
+
+    if (!respuesta.ok) {
+      return new Map();
+    }
+
+    const catalogo = await respuesta.json() as ImagenCatalogoLocal[];
+
+    return new Map(
+      catalogo
+        .filter((item) => item.title && item.image)
+        .map((item) => [item.title.trim().toLocaleLowerCase(), item])
+    );
+  } catch (error) {
+    console.warn("No se pudieron cargar las imágenes locales del catálogo:", error);
+    return new Map();
+  }
+}
+
+function adaptarVideojuegos(
+  datos: VideojuegoAPI[],
+  imagenesLocales: Map<string, ImagenCatalogoLocal>
+): Juego[] {
+  return datos.map((juego) => {
+    const clave = juego.titulo.trim().toLocaleLowerCase();
+    const informacionLocal = imagenesLocales.get(clave);
+
+    return {
+      id: juego.id,
+      title: juego.titulo,
+      price: Number(juego.precio),
+      genre: juego.categoria_nombre || "Sin categoría",
+      platform: juego.plataforma,
+      image:
+        informacionLocal?.image ||
+        IMAGENES_POR_DEFECTO[clave] ||
+        IMAGEN_PLACEHOLDER,
+      description: juego.descripcion,
+      stock: juego.stock,
+      rating: informacionLocal?.rating
+    };
+  });
+}
+
+
 
 
 
@@ -43,6 +107,7 @@ function App() {
   const [clienteNombre, setClienteNombre] = useState("");
   const [clienteCorreo, setClienteCorreo] = useState("");
   const [procesandoCompra, setProcesandoCompra] = useState(false);
+  const [imagenesLocales, setImagenesLocales] = useState<Map<string, ImagenCatalogoLocal>>(new Map());
 
 
 
@@ -51,20 +116,12 @@ useEffect(() => {
 
   const cargarJuegos = async () => {
     try {
+      const imagenes = await cargarImagenesLocales();
       const datos = await obtenerVideojuegos();
-
-      const juegosAdaptados: Juego[] = datos.map((juego) => ({
-        id: juego.id,
-        title: juego.titulo,
-        price: Number(juego.precio),
-        genre: juego.categoria_nombre || "Sin categoría",
-        platform: juego.plataforma,
-        image: "https://placehold.co/300x420/1e293b/ffffff?text=GameStoreX",
-        description: juego.descripcion,
-        stock: juego.stock,
-      }));
+      const juegosAdaptados = adaptarVideojuegos(datos, imagenes);
 
       if (activo) {
+        setImagenesLocales(imagenes);
         setJuegos(juegosAdaptados);
       }
 
@@ -200,16 +257,10 @@ const finalizarCompra = async () => {
     // Consultar nuevamente el stock actualizado
     const datosActualizados = await obtenerVideojuegos();
 
-    const juegosAdaptados: Juego[] = datosActualizados.map((juego) => ({
-      id: juego.id,
-      title: juego.titulo,
-      price: Number(juego.precio),
-      genre: juego.categoria_nombre || "Sin categoría",
-      platform: juego.plataforma,
-      image: "https://placehold.co/300x420/1e293b/ffffff?text=GameStoreX",
-      description: juego.descripcion,
-      stock: juego.stock,
-    }));
+    const juegosAdaptados = adaptarVideojuegos(
+      datosActualizados,
+      imagenesLocales
+    );
 
     setJuegos(juegosAdaptados);
     setcarro([]);

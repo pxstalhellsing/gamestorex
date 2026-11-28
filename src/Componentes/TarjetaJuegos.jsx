@@ -11,8 +11,15 @@ const TarjetaJuegos = ({
   
         <img
           src={game.image}
-          alt={game.title}
-          className="h-full w-full object-contain"
+          alt={`Portada de ${game.title}`}
+          loading="lazy"
+          decoding="async"
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            event.currentTarget.src =
+              "https://placehold.co/300x420/1e293b/ffffff?text=Imagen+no+disponible";
+          }}
+          className="h-64 w-full bg-slate-900 p-3 object-contain"
         />
 
         <div className="flex flex-1 flex-col p-4">
